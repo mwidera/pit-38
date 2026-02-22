@@ -1,20 +1,20 @@
-from typing import List
+import csv
+
 from loguru import logger
-import csv  
 
 from domain.transactions.transaction import Transaction
 from plugins.crypto.revolut.row_parser import RowParser
 
 
 class CsvService:
-    def __init__(self, row_parser: RowParser):
+    def __init__(self, row_parser: RowParser) -> None:
         self.row_parser = row_parser
 
-    def read(self, input_path: str) -> List[Transaction]:
+    def read(self, input_path: str) -> list[Transaction]:
         transactions = []
         logger.info(f"Reading transactions from {input_path}...")
-        with open(input_path, 'r') as csvfile:
-            reader = csv.DictReader(csvfile, delimiter=',')
+        with open(input_path) as csvfile:
+            reader = csv.DictReader(csvfile, delimiter=",")
             for row in reader:
                 transaction = self.row_parser.parse(row)
                 if not transaction:

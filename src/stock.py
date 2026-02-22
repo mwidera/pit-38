@@ -1,6 +1,6 @@
-from typing import List
-import click
 import sys
+
+import click
 from loguru import logger
 
 from data_sources.stock_loader.csv_loader import Loader as StockLoader
@@ -16,58 +16,76 @@ from domain.tax_service.tax_calculator import TaxCalculator
 from domain.transactions.transaction import Transaction
 from exchanger import create_exchanger
 
-class StockSetup:
 
+class StockSetup:
     @classmethod
     def setup_profit_calculator(cls) -> ProfitCalculator:
         exchanger = create_exchanger()
         per_stock_calculator = PerStockProfitCalculator(exchanger)
         return ProfitCalculator(exchanger, per_stock_calculator)
-    
+
     @classmethod
-    def set_log_level(cls, log_level: str):
+    def set_log_level(cls, log_level: str) -> None:
         logger.remove()
         logger.add(sys.stderr, level=log_level.upper())
-    
+
     @classmethod
-    def read_all(cls, filepaths: tuple[str, ...]) -> List[Operation | Transaction]:
+    def read_all(cls, filepaths: tuple[str, ...]) -> list[Operation | Transaction]:
         return MultiSourcesLoader(StockLoader).load(filepaths)
 
     @classmethod
-    def read_transactions(cls, records: List[Operation | Transaction]) -> List[Transaction]:
+    def read_transactions(cls, records: list[Operation | Transaction]) -> list[Transaction]:
         return [record for record in records if isinstance(record, Transaction)]
-    
+
     @classmethod
-    def read_operations(cls, records: List[Operation | Transaction]) -> List[Operation]:
+    def read_operations(cls, records: list[Operation | Transaction]) -> list[Operation]:
         return [record for record in records if isinstance(record, Operation)]
 
     @classmethod
-    def filter_transactions(cls, operations: List[Operation | Transaction]) -> List[Transaction]:
+    def filter_transactions(cls, operations: list[Operation | Transaction]) -> list[Transaction]:
         return [operation for operation in operations if operation.type in [OperationType.BUY, OperationType.SELL]]
 
     @classmethod
-    def filter_stock_splits(cls, operations: List[Operation]) -> List[StockSplit]:
+    def filter_stock_splits(cls, operations: list[Operation]) -> list[StockSplit]:
         return [operation for operation in operations if operation.type == OperationType.STOCK_SPLIT]
 
     @classmethod
-    def filter_dividends(cls, operations: List[Operation]) -> List[Dividend]:
+    def filter_dividends(cls, operations: list[Operation]) -> list[Dividend]:
         return [operation for operation in operations if operation.type == OperationType.DIVIDEND]
 
     @classmethod
-    def filter_service_fees(cls, operations: List[Operation]) -> List[ServiceFee]:
+    def filter_service_fees(cls, operations: list[Operation]) -> list[ServiceFee]:
         return [operation for operation in operations if operation.type == OperationType.SERVICE_FEE]
 
 
-
 @click.command()
-@click.option('--tax-year', '-y', default=previous_year(), help='Year you want to calculate tax for')
-@click.option('--filepaths', '-f', multiple=True, required=True,
-              help='Paths to csv files with transactions')
-@click.option('--deductible-loss', '-l', default=-1,
-              help='Deductible loss from previous years. It overrides calculation of loss by the script',
-              type=float)
-@click.option('--log-level', '-ll', default='DEBUG', help='Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)')
-def stocks(tax_year: int, filepaths: tuple[str, ...], deductible_loss: float, log_level: str):
+@click.option(
+    "--tax-year",
+    "-y",
+    default=previous_year(),
+    help="Year you want to calculate tax for",
+)
+@click.option(
+    "--filepaths",
+    "-f",
+    multiple=True,
+    required=True,
+    help="Paths to csv files with transactions",
+)
+@click.option(
+    "--deductible-loss",
+    "-l",
+    default=-1,
+    help="Deductible loss from previous years. It overrides calculation of loss by the script",
+    type=float,
+)
+@click.option(
+    "--log-level",
+    "-ll",
+    default="DEBUG",
+    help="Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)",
+)
+def stocks(tax_year: int, filepaths: tuple[str, ...], deductible_loss: float, log_level: str) -> None:
     StockSetup.set_log_level(log_level)
 
     records = StockSetup.read_all(filepaths)
@@ -80,16 +98,19 @@ def stocks(tax_year: int, filepaths: tuple[str, ...], deductible_loss: float, lo
 
     profit_calculator = StockSetup.setup_profit_calculator()
     profit_from_transactions, profit_from_dividends = profit_calculator.calculate_cumulative_cost_and_income(
-        transactions, stock_splits, dividends, service_fees)
+        transactions,
+        stock_splits,
+        dividends,
+        service_fees,
+    )
 
     tax_calculator = TaxCalculator()
-    tax_data_from_transactions = tax_calculator.calculate_tax_per_year(
-        profit_from_transactions, tax_year, deductible_loss)
-    tax_data_from_dividends = tax_calculator.calculate_tax_per_year(
-        profit_from_dividends, tax_year, 0)
-
-    print("\n\nTransactions: ", tax_data_from_transactions, end='\n\n')
-    print("Dividends (if you paid 30% in USA you don't have to pay):", tax_data_from_dividends, end='\n\n')
+    tax_calculator.calculate_tax_per_year(
+        profit_from_transactions,
+        tax_year,
+        deductible_loss,
+    )
+    tax_calculator.calculate_tax_per_year(profit_from_dividends, tax_year, 0)
 
 
 if __name__ == "__main__":

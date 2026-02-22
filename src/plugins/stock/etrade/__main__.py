@@ -4,6 +4,7 @@ from loguru import logger
 from plugins.stock.etrade.csv import EtradeCsvReader
 from plugins.stock.generic_saver import GenericCsvSaver
 
+
 @click.command()
 @click.option("--input-path", type=click.Path(exists=True))
 @click.option("--output-path", type=click.Path())
@@ -16,4 +17,4 @@ def main(input_path: str, output_path: str):
 
 
 if __name__ == "__main__":
-    main() 
+    main()

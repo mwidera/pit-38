@@ -1,9 +1,13 @@
 import re
-from typing import Dict
+
 import pendulum
 from loguru import logger
 
-from domain.currency_exchange_service.currencies import Currency, CurrencyBuilder, FiatValue
+from domain.currency_exchange_service.currencies import (
+    Currency,
+    CurrencyBuilder,
+    FiatValue,
+)
 from domain.transactions.action import Action
 from domain.transactions.asset import AssetValue
 from domain.transactions.transaction import Transaction
@@ -11,9 +15,10 @@ from domain.transactions.transaction import Transaction
 BUY_OPERATION_TYPES = ["Buy", "Receive", "Learn reward", "Staking reward"]
 SELL_OPERATION_TYPES = ["Sell"]
 
+
 class RowParser:
     @classmethod
-    def parse(cls, row: Dict) -> Transaction:
+    def parse(cls, row: dict) -> Transaction:
         action = cls._action(row)
         if action is None:
             logger.debug(f"Skipping transaction: {row}")
@@ -40,9 +45,10 @@ class RowParser:
 
         value = row["Value"].replace(",", "")
 
-        amount_match = re.search(r'\d+\.?\d{2}', value)
+        amount_match = re.search(r"\d+\.?\d{2}", value)
         if not amount_match:
-            raise ValueError(f"Unable to parse amount: {value}")
+            msg = f"Unable to parse amount: {value}"
+            raise ValueError(msg)
 
         amount_str = amount_match.group()
         currency_str = value.replace(amount_str, "").strip()
@@ -62,10 +68,13 @@ class RowParser:
 
     @classmethod
     def _datetime(cls, row: dict) -> pendulum.DateTime:
-        date_str = row["Date"].replace("Sept", "Sep") # revolut uses Sept instead of Sep
+        date_str = row["Date"].replace("Sept", "Sep")  # revolut uses Sept instead of Sep
+        # Normalize non-breaking spaces and extra spaces before AM/PM
+        date_str = date_str.replace("\u202f", " ").replace("\xa0", " ").replace("  AM", " AM").replace("  PM", " PM")
         supported_formats = (
             "DD MMM YYYY, HH:mm:ss",
             "MMM DD, YYYY, hh:mm:ss A",
+            "MMM D, YYYY, h:mm:ss A",
         )
 
         for fmt in supported_formats:
@@ -73,5 +82,5 @@ class RowParser:
                 return pendulum.from_format(date_str, fmt)
             except ValueError:
                 pass
-        raise ValueError(f"String '{date_str}' does not match any of valid formats: <{'>, <'.join(supported_formats)}>")
-
+        msg = f"String '{date_str}' does not match any of valid formats: <{'>, <'.join(supported_formats)}>"
+        raise ValueError(msg)

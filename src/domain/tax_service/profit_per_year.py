@@ -4,14 +4,18 @@ from domain.currency_exchange_service.currencies import FiatValue
 
 
 class ProfitPerYear:
-    def __init__(self, income: defaultdict[int, FiatValue] = None, cost: defaultdict[int, FiatValue] = None):
+    def __init__(
+        self,
+        income: defaultdict[int, FiatValue] | None = None,
+        cost: defaultdict[int, FiatValue] | None = None,
+    ) -> None:
         self.income = income if income is not None else defaultdict(FiatValue)
         self.cost = cost if cost is not None else defaultdict(FiatValue)
 
-    def add_income(self, year: int, value: FiatValue):
+    def add_income(self, year: int, value: FiatValue) -> None:
         self.income[year] += value
 
-    def add_cost(self, year: int, value: FiatValue):
+    def add_cost(self, year: int, value: FiatValue) -> None:
         self.cost[year] += value
 
     def get_income(self, year: int) -> FiatValue:
@@ -37,11 +41,8 @@ class ProfitPerYear:
     def __eq__(self, other):
         return self.income == other.income and self.cost == other.cost
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"ProfitPerYear({self.__str__()})"
 
-    def __str__(self):
-        return "; ".join(
-            f"[{year}]: +{self.income[year]} -{self.cost[year]}"
-            for year in self.all_years()
-        )
+    def __str__(self) -> str:
+        return "; ".join(f"[{year}]: +{self.income[year]} -{self.cost[year]}" for year in self.all_years())

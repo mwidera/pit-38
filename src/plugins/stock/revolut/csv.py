@@ -1,5 +1,5 @@
 import csv
-from typing import List
+import pathlib
 
 from loguru import logger
 
@@ -9,15 +9,15 @@ from plugins.stock.revolut.row_parser import RowParser
 
 
 class CsvService:
-    def __init__(self, path: str, row_parser: RowParser):
-        self.path = path
+    def __init__(self, path: str, row_parser: RowParser) -> None:
+        self.path = pathlib.Path(path)
         self.row_parser = row_parser
 
-    def read(self) -> List[Operation | Transaction]:
+    def read(self) -> list[Operation | Transaction]:
         records = []
         logger.info(f"Reading records from {self.path}...")
-        with open(self.path, 'r') as csvfile:
-            reader = csv.DictReader(csvfile, delimiter=',')
+        with self.path.open(mode="r") as csvfile:
+            reader = csv.DictReader(csvfile, delimiter=",")
             for row in reader:
                 operation = self.row_parser.parse(row)
                 if not operation:
@@ -25,4 +25,4 @@ class CsvService:
 
                 records.append(operation)
         logger.info(f"Parsed {len(records)} records")
-        return records 
+        return records

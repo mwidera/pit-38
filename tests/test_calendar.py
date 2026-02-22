@@ -5,8 +5,8 @@ from tests.utils import date
 
 
 class TestCalendar(TestCase):
-    def test_is_workday(self):
+    def test_is_workday(self) -> None:
         calendar = Calendar()
-        self.assertTrue(calendar.is_workday(date("2022-01-03")))
-        self.assertFalse(calendar.is_workday(date("2022-01-02")))
-        self.assertFalse(calendar.is_workday(date("2022-11-01")))
+        assert calendar.is_workday(date("2022-01-03"))
+        assert not calendar.is_workday(date("2022-01-02"))
+        assert not calendar.is_workday(date("2022-11-01"))

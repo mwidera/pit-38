@@ -1,21 +1,19 @@
-from typing import List
-
 from loguru import logger
 
 from domain.currency_exchange_service.currencies import FiatValue
 from domain.currency_exchange_service.exchanger import Exchanger
-from domain.tax_service.profit_per_year import ProfitPerYear
 from domain.stock.queue import Queue
-from domain.transactions import Transaction, Action
+from domain.tax_service.profit_per_year import ProfitPerYear
+from domain.transactions import Action, Transaction
 
 
 class PerStockProfitCalculator:
     EPSILON = 0.0000001
 
-    def __init__(self, exchanger: Exchanger):
+    def __init__(self, exchanger: Exchanger) -> None:
         self.exchanger = exchanger
 
-    def calculate_cost_and_income(self, transactions: List[Transaction]) -> ProfitPerYear:
+    def calculate_cost_and_income(self, transactions: list[Transaction]) -> ProfitPerYear:
         queue = Queue()
 
         profit = ProfitPerYear()
@@ -33,17 +31,19 @@ class PerStockProfitCalculator:
             transaction_profit = transaction_income - transaction_cost
             logger.debug(
                 f"Calculated cost and income for transaction: {transaction}, "
-                f"cost = {transaction_cost}, income = {transaction_income}, profit = {transaction_profit}")
+                f"cost = {transaction_cost}, income = {transaction_income}, profit = {transaction_profit}",
+            )
 
             profit.add_income(transaction.year(), transaction_income)
             profit.add_cost(transaction.year(), transaction_cost)
 
         return profit
 
-    def _get_company_name(self, transaction: List[Transaction]) -> str:
+    def _get_company_name(self, transaction: list[Transaction]) -> str:
         # check all transactions are from the same company
-        assert (t.asset.asset_name == transaction[0].asset.asset_name for t in transaction), \
+        assert (t.asset.asset_name == transaction[0].asset.asset_name for t in transaction), (
             "All transactions should be from the same company"
+        )
         return transaction[0].asset.asset_name
 
     def _calculate_cost_for_sell(self, buy_queue: Queue, transaction: Transaction) -> FiatValue:
@@ -53,8 +53,9 @@ class PerStockProfitCalculator:
         while stock_amount_to_account > self.EPSILON:
             try:
                 oldest_buy = buy_queue.head()
-            except IndexError:
-                raise ValueError("No buy transaction to match sell transaction. Try exporting whole history.")
+            except IndexError as e:
+                msg = "No buy transaction to match sell transaction. Try exporting whole history."
+                raise ValueError(msg) from e
             oldest_buy_stock_amount = oldest_buy.asset.amount
 
             if oldest_buy_stock_amount <= stock_amount_to_account + self.EPSILON:
@@ -63,8 +64,9 @@ class PerStockProfitCalculator:
                 buy_queue.pop_head()
             else:
                 ratio_of_oldest_buy_to_include = stock_amount_to_account / oldest_buy_stock_amount
-                cost += self.exchanger.exchange(
-                    transaction.date, oldest_buy.fiat_value) * ratio_of_oldest_buy_to_include
+                cost += (
+                    self.exchanger.exchange(transaction.date, oldest_buy.fiat_value) * ratio_of_oldest_buy_to_include
+                )
                 stock_amount_to_account = 0
                 new_head = buy_queue.head() * (1 - ratio_of_oldest_buy_to_include)
                 buy_queue.replace_head(new_head)

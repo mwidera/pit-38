@@ -12,5 +12,5 @@ class OperationType(enum.Enum):
     SERVICE_FEE = "SERVICE_FEE"
     STOCK_SPLIT = "STOCK_SPLIT"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.value

@@ -7,9 +7,9 @@ from domain.stock.operations.operation import Operation, OperationType
 class Dividend(Operation):
     type = OperationType.DIVIDEND
 
-    def __init__(self, date: pendulum.DateTime, value: FiatValue):
+    def __init__(self, date: pendulum.DateTime, value: FiatValue) -> None:
         self.date = date
         self.value = value
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.date.to_date_string()}: dividend = {self.value}"

@@ -1,53 +1,70 @@
 import csv
-from typing import List, Dict, Any
-from domain.transactions import Transaction
-from domain.stock.operations.stock_split import StockSplit
-from domain.stock.operations.service_fee import ServiceFee
+import pathlib
+from typing import Any, ClassVar
+
 from domain.stock.operations.dividend import Dividend
+from domain.stock.operations.service_fee import ServiceFee
+from domain.stock.operations.stock_split import StockSplit
+from domain.transactions import Transaction
+
 from .formatters import (
-    TransactionFormatter,
-    StockSplitFormatter,
+    DividendFormatter,
     ServiceFeeFormatter,
-    DividendFormatter
+    StockSplitFormatter,
+    TransactionFormatter,
 )
 
 
 class GenericCsvSaver:
-    FORMATTERS = {
+    FORMATTERS: ClassVar = {
         formatter.item_type(): formatter
         for formatter in [
             TransactionFormatter(),
             StockSplitFormatter(),
             ServiceFeeFormatter(),
-            DividendFormatter()
+            DividendFormatter(),
         ]
     }
 
     @staticmethod
-    def _format_item(item: Transaction | StockSplit | ServiceFee | Dividend) -> Dict[str, Any]:
+    def _format_item(
+        item: Transaction | StockSplit | ServiceFee | Dividend,
+    ) -> dict[str, Any]:
         formatter = GenericCsvSaver.FORMATTERS.get(type(item))
         if not formatter:
-            raise ValueError(f"Unsupported item type: {type(item)}")
+            msg = f"Unsupported item type: {type(item)}"
+            raise ValueError(msg)
         return formatter.format(item)
 
     @staticmethod
-    def _write_entries(entries: List[Dict[str, Any]], writer: csv.DictWriter) -> None:
+    def _write_entries(entries: list[dict[str, Any]], writer: csv.DictWriter) -> None:
         for entry in entries:
             writer.writerow(entry)
 
     @staticmethod
-    def save(transactions: List[Transaction], operations: List[StockSplit | ServiceFee | Dividend], file_path: str):
-        with open(file_path, 'w', newline='') as csvfile:
+    def save(
+        transactions: list[Transaction],
+        operations: list[StockSplit | ServiceFee | Dividend],
+        file_path: str,
+    ) -> None:
+        file_path = pathlib.Path(file_path)
+        with file_path.open(mode="w", newline="") as csvfile:
             writer = csv.DictWriter(
                 csvfile,
-                fieldnames=["date", "operation", "amount", "symbol", "fiat_value", "currency"]
+                fieldnames=[
+                    "date",
+                    "operation",
+                    "amount",
+                    "symbol",
+                    "fiat_value",
+                    "currency",
+                ],
             )
             writer.writeheader()
 
-            all_entries = (
-                [GenericCsvSaver._format_item(t) for t in transactions] +
-                [GenericCsvSaver._format_item(o) for o in operations]
-            )
+            all_entries = [GenericCsvSaver._format_item(t) for t in transactions] + [
+                GenericCsvSaver._format_item(o) for o in operations
+            ]
 
             all_entries.sort(key=lambda x: x["date"])
             GenericCsvSaver._write_entries(all_entries, writer)
