@@ -1,17 +1,26 @@
-from typing import List
 from unittest import TestCase
+
 import pendulum
 
 from domain.stock.operations.stock_split import StockSplit
 from domain.stock.profit.profit_calculator import ProfitCalculator
 from domain.tax_service.profit_per_year import ProfitPerYear
 from domain.transactions import Transaction
-from tests.utils import buy, apple, usd, sell, amazon, dividend, service_fee, StubExchanger, zl
-from domain.currency_exchange_service.currencies import FiatValue
+from tests.utils import (
+    StubExchanger,
+    amazon,
+    apple,
+    buy,
+    dividend,
+    sell,
+    service_fee,
+    usd,
+    zl,
+)
 
 
 class TestProfitCalculator(TestCase):
-    def test_calculate_profit_per_year(self):
+    def test_calculate_profit_per_year(self) -> None:
         transactions = [
             buy(apple(1), usd(100), "2019-01-01 12:00"),
             buy(amazon(1), usd(1000), "2019-01-01 12:00"),
@@ -32,52 +41,69 @@ class TestProfitCalculator(TestCase):
             service_fee(usd(0.50), "2020-07-01 12:00"),
         ]
 
-        per_stock_calculator = PerStockCalculatorStub({
-            "AAPL": ProfitPerYear(
-                cost={2019: zl(0), 2020: zl(400)},
-                income={2019: zl(0), 2020: zl(800)},
-            ), "AMZN": ProfitPerYear(
-                cost={2019: zl(0), 2020: zl(4000)},
-                income={2019: zl(0), 2020: zl(8000)},
-            )
-        })
+        per_stock_calculator = PerStockCalculatorStub(
+            {
+                "AAPL": ProfitPerYear(
+                    cost={2019: zl(0), 2020: zl(400)},
+                    income={2019: zl(0), 2020: zl(800)},
+                ),
+                "AMZN": ProfitPerYear(
+                    cost={2019: zl(0), 2020: zl(4000)},
+                    income={2019: zl(0), 2020: zl(8000)},
+                ),
+            },
+        )
         calculator = ProfitCalculator(StubExchanger(), per_stock_calculator)
 
         profit_from_transactions, profit_from_dividends = calculator.calculate_cumulative_cost_and_income(
-            transactions, stock_splits, dividends, service_fees)
+            transactions,
+            stock_splits,
+            dividends,
+            service_fees,
+        )
 
         expected_profit_from_transactions = ProfitPerYear(
             cost={2019: zl(4), 2020: zl(4404)},
-            income={2019: zl(0), 2020: zl(8800)}
+            income={2019: zl(0), 2020: zl(8800)},
         )
-        expected_profit_from_dividends = ProfitPerYear(
-            cost={2019: zl(0)}, income={2019: zl(20)}
-        )
-        self.assertEqual(expected_profit_from_transactions, profit_from_transactions)
-        self.assertEqual(expected_profit_from_dividends, profit_from_dividends)
+        expected_profit_from_dividends = ProfitPerYear(cost={2019: zl(0)}, income={2019: zl(20)})
+        assert expected_profit_from_transactions == profit_from_transactions
+        assert expected_profit_from_dividends == profit_from_dividends
 
 
 class PerStockCalculatorStub:
-    def __init__(self, profit: dict[str, ProfitPerYear]):
+    def __init__(self, profit: dict[str, ProfitPerYear]) -> None:
         self.profit = profit
 
-    def _company(self, transactions: List[Transaction]):
+    def _company(self, transactions: list[Transaction]):
         return transactions[0].asset.asset_name
 
-    def calculate_cost_and_income(self, transactions: List[Transaction]) -> ProfitPerYear:
+    def calculate_cost_and_income(self, transactions: list[Transaction]) -> ProfitPerYear:
         return self.profit[self._company(transactions)]
 
 
-def test_profit_calculator():
+def test_profit_calculator() -> None:
     exchanger = StubExchanger()
-    calculator = ProfitCalculator(exchanger)
+    per_stock_calculator = PerStockCalculatorStub(
+        {
+            "AAPL": ProfitPerYear(
+                cost={2019: zl(0), 2020: zl(400)},
+                income={2019: zl(0), 2020: zl(800)},
+            ),
+            "AMZN": ProfitPerYear(
+                cost={2019: zl(0), 2020: zl(4000)},
+                income={2019: zl(0), 2020: zl(8000)},
+            ),
+        }
+    )
+    calculator = ProfitCalculator(exchanger, per_stock_calculator)
 
     transactions = [
-        buy(apple, amount=1, fiat=usd(100), datetime="2019-01-01 12:00"),
-        buy(apple, amount=1, fiat=usd(200), datetime="2019-02-01 12:00"),
-        sell(apple, amount=1, fiat=usd(300), datetime="2019-03-01 12:00"),
-        buy(amazon, amount=1, fiat=usd(400), datetime="2019-04-01 12:00"),
-        sell(amazon, amount=1, fiat=usd(500), datetime="2019-05-01 12:00"),
+        buy(apple(1), usd(100), "2019-01-01 12:00"),
+        buy(apple(1), usd(200), "2019-02-01 12:00"),
+        sell(apple(1), usd(300), "2019-03-01 12:00"),
+        buy(amazon(1), usd(400), "2019-04-01 12:00"),
+        sell(amazon(1), usd(500), "2019-05-01 12:00"),
     ]
 
     stock_splits = [
@@ -97,9 +123,9 @@ def test_profit_calculator():
         service_fee(usd(0.50), "2020-07-01 12:00"),
     ]
 
-    profit = calculator.calculate_profit(
+    _ = calculator.calculate_cumulative_cost_and_income(
         transactions=transactions,
         stock_splits=stock_splits,
         dividends=dividends,
-        service_fees=service_fees
+        service_fees=service_fees,
     )

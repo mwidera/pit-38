@@ -1,23 +1,28 @@
-import os
 import sys
+
 import click
 from loguru import logger
 
-from plugins.stock.revolut.operation_row_parser import OperationRowParser
-from plugins.stock.revolut.csv import CsvService
-from plugins.stock.revolut.transaction_row_parser import TransactionRowParser
 from plugins.stock.generic_saver import GenericCsvSaver
+from plugins.stock.revolut.csv import CsvService
+from plugins.stock.revolut.operation_row_parser import OperationRowParser
+from plugins.stock.revolut.transaction_row_parser import TransactionRowParser
 
-def setup_logger(log_level: str):
+
+def setup_logger(log_level: str) -> None:
     logger.remove()
     logger.add(sys.stderr, level=log_level)
 
 
 @click.command()
-@click.option('--input-path', type=click.Path(exists=True), required=True)
-@click.option('--output-path', type=click.Path(), required=True)
-@click.option('--log-level', type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]), default='INFO')
-def main(input_path, output_path, log_level):
+@click.option("--input-path", type=click.Path(exists=True), required=True)
+@click.option("--output-path", type=click.Path(), required=True)
+@click.option(
+    "--log-level",
+    type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]),
+    default="INFO",
+)
+def main(input_path: str, output_path: str, log_level: str) -> None:
     setup_logger(log_level)
 
     transactions_reader = CsvService(input_path, TransactionRowParser)

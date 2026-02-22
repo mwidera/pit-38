@@ -1,5 +1,3 @@
-from typing import List, Tuple
-
 import pendulum
 from loguru import logger
 
@@ -9,9 +7,11 @@ from domain.transactions import Transaction
 
 class StockSplitHandler:
     @classmethod
-    def incorporate_stock_splits_into_transactions(cls,
-                                                   transactions: List[Transaction],
-                                                   stock_splits: List[StockSplit]) -> List[Transaction]:
+    def incorporate_stock_splits_into_transactions(
+        cls,
+        transactions: list[Transaction],
+        stock_splits: list[StockSplit],
+    ) -> list[Transaction]:
         if not stock_splits:
             return transactions
         logger.info(f"Handling {len(stock_splits)} stock splits")
@@ -27,7 +27,7 @@ class StockSplitHandler:
         return new_transactions
 
     @classmethod
-    def multiplier_for_date(cls, stock_splits: List[StockSplit], date: pendulum.DateTime) -> float:
+    def multiplier_for_date(cls, stock_splits: list[StockSplit], date: pendulum.DateTime) -> float:
         multiplier = 1
         for stock_split in reversed(stock_splits):
             if stock_split.date > date:
@@ -46,19 +46,24 @@ class StockSplitHandler:
         )
 
     @classmethod
-    def _sort_by_date(cls, transactions: List[Transaction], stock_splits: List[StockSplit]) \
-            -> Tuple[List[Transaction], List[StockSplit]]:
-
+    def _sort_by_date(
+        cls,
+        transactions: list[Transaction],
+        stock_splits: list[StockSplit],
+    ) -> tuple[list[Transaction], list[StockSplit]]:
         def by_date(transaction: Transaction):
             return transaction.date
 
         return sorted(transactions, key=by_date), sorted(stock_splits, key=by_date)
 
     @classmethod
-    def _assert_the_same_company(cls, transactions: List[Transaction], stock_splits: List[StockSplit]):
-        assert (t.asset.asset_name == transactions[0].asset.asset_name for t in transactions), \
+    def _assert_the_same_company(cls, transactions: list[Transaction], stock_splits: list[StockSplit]) -> None:
+        assert (t.asset.asset_name == transactions[0].asset.asset_name for t in transactions), (
             "All transactions should be from the same company"
-        assert (split.stock == stock_splits[0].stock for split in stock_splits), \
+        )
+        assert (split.stock == stock_splits[0].stock for split in stock_splits), (
             "All stock splits should be for the same stock"
-        assert transactions[0].asset.asset_name == stock_splits[0].stock, \
+        )
+        assert transactions[0].asset.asset_name == stock_splits[0].stock, (
             "All operations should be from the same company"
+        )

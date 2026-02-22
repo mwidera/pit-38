@@ -6,16 +6,16 @@ from domain.stock.operations.operation import Operation, OperationType
 class StockSplit(Operation):
     type = OperationType.STOCK_SPLIT
 
-    def __init__(self, date: pendulum.DateTime, stock: str, ratio: int):
+    def __init__(self, date: pendulum.DateTime, stock: str, ratio: int) -> None:
         self.date = date
         self.stock = stock
         self.ratio = ratio
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"[{self.date.to_date_string()}] Stock {self.stock} split in ratio {self.ratio}:1"
 
     def __gt__(self, other):
         return self.date > other.date
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()

@@ -1,7 +1,8 @@
 import enum
+from typing import ClassVar
 
 
-class InvalidCurrencyException(Exception):
+class InvalidCurrencyError(Exception):
     pass
 
 
@@ -10,13 +11,13 @@ class Currency(enum.Enum):
     EURO = "EUR"
     ZLOTY = "PLN"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.value
 
 
 class CurrencyBuilder:
-    # todo: rewrite - it's not a builder, but simple factory
-    CURRENCIES = {
+    # TODO: rewrite - it's not a builder, but simple factory
+    CURRENCIES: ClassVar = {
         "USD": Currency.DOLLAR,
         "$": Currency.DOLLAR,
         "EUR": Currency.EURO,
@@ -28,17 +29,19 @@ class CurrencyBuilder:
     def build(currency: str) -> Currency:
         if currency in CurrencyBuilder.CURRENCIES:
             return CurrencyBuilder.CURRENCIES[currency]
-        raise InvalidCurrencyException(f"Invalid currency: {currency}")
+        msg = f"Invalid currency: {currency}"
+        raise InvalidCurrencyError(msg)
 
 
 class FiatValue:
-    def __init__(self, amount: float = 0, currency: Currency = Currency.ZLOTY):
+    def __init__(self, amount: float = 0, currency: Currency = Currency.ZLOTY) -> None:
         self.amount = amount
         self.currency = currency
 
     def __add__(self, other):
         if self.currency != other.currency:
-            raise InvalidCurrencyException(f"Cannot add different currencies: {self.currency} and {other.currency}")
+            msg = f"Cannot add different currencies: {self.currency} and {other.currency}"
+            raise InvalidCurrencyError(msg)
         new_amount = round(self.amount + other.amount, 2)
         return FiatValue(new_amount, self.currency)
 
@@ -46,19 +49,22 @@ class FiatValue:
         return self.__add__(other * -1)
 
     def __mul__(self, other):
-        if isinstance(other, int) or isinstance(other, float):
+        if isinstance(other, (int, float)):
             new_amount = round(self.amount * other, 2)
             return FiatValue(new_amount, self.currency)
-        raise ValueError("Cannot multiply by non-numeric value")
+        msg = "Cannot multiply by non-numeric value"
+        raise ValueError(msg)
 
     def __gt__(self, other):
         if self.currency != other.currency:
-            raise InvalidCurrencyException("Cannot compare different currencies")
+            msg = "Cannot compare different currencies"
+            raise InvalidCurrencyError(msg)
         return self.amount > other.amount
 
     def __lt__(self, other):
         if self.currency != other.currency:
-            raise InvalidCurrencyException("Cannot compare different currencies")
+            msg = "Cannot compare different currencies"
+            raise InvalidCurrencyError(msg)
         return self.amount < other.amount
 
     def __ge__(self, other):
@@ -67,10 +73,10 @@ class FiatValue:
     def __le__(self, other):
         return not self.__gt__(other)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.amount} {self.currency}"
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"{self.amount} {self.currency}"
 
     def __eq__(self, other):

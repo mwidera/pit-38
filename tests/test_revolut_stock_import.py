@@ -1,14 +1,13 @@
-from unittest import TestCase
-
 import pathlib
+from unittest import TestCase
 
 from plugins.stock.revolut.csv import CsvService as RevolutStockCsvReader
 from plugins.stock.revolut.transaction_row_parser import TransactionRowParser
-from tests.utils import buy, sell, google, amazon, meta, usd
+from tests.utils import amazon, buy, google, meta, sell, usd
 
 
 class TestCsvReader(TestCase):
-    def test_read(self):
+    def test_read(self) -> None:
         filepath = pathlib.Path(__file__).parent.absolute() / "resources" / "example_stock_export.csv"
 
         reader = RevolutStockCsvReader(filepath, TransactionRowParser)

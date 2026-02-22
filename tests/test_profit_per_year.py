@@ -5,28 +5,28 @@ from tests.utils import zl
 
 
 class TestProfitPerYear(TestCase):
-    def test_add_income(self):
+    def test_add_income(self) -> None:
         profit = ProfitPerYear()
         profit.add_income(2020, zl(100))
         profit.add_income(2020, zl(100))
 
-        self.assertEqual(profit.get_income(2020), zl(200))
+        assert profit.get_income(2020) == zl(200)
 
-    def test_add_cost(self):
+    def test_add_cost(self) -> None:
         profit = ProfitPerYear()
         profit.add_cost(2020, zl(100))
         profit.add_cost(2020, zl(100))
 
-        self.assertEqual(profit.get_cost(2020), zl(200))
+        assert profit.get_cost(2020) == zl(200)
 
-    def test_get_profit(self):
+    def test_get_profit(self) -> None:
         profit = ProfitPerYear()
         profit.add_income(2020, zl(100))
         profit.add_cost(2020, zl(50))
 
-        self.assertEqual(profit.get_profit(2020), zl(50))
+        assert profit.get_profit(2020) == zl(50)
 
-    def test_add(self):
+    def test_add(self) -> None:
         profit1 = ProfitPerYear()
         profit1.add_income(2020, zl(100))
         profit1.add_cost(2020, zl(50))
@@ -37,5 +37,5 @@ class TestProfitPerYear(TestCase):
 
         profit3 = profit1 + profit2
 
-        self.assertEqual(profit3.get_income(2020), zl(200))
-        self.assertEqual(profit3.get_cost(2020), zl(100))
+        assert profit3.get_income(2020) == zl(200)
+        assert profit3.get_cost(2020) == zl(100)

@@ -1,28 +1,28 @@
 import copy
-from typing import List
 
 from domain.transactions import Transaction
 
 
 class Queue:
-    def __init__(self):
-        self._queue: List[Transaction] = []
+    def __init__(self) -> None:
+        self._queue: list[Transaction] = []
 
-    def append(self, item: Transaction):
+    def append(self, item: Transaction) -> None:
         copied = copy.deepcopy(item)
         self._queue.append(copied)
 
     def head(self) -> Transaction:
         try:
             return self._queue[0]
-        except IndexError:
-            raise IndexError("Queue is empty")
+        except IndexError as e:
+            msg = "Queue is empty"
+            raise IndexError(msg) from e
 
     def pop_head(self) -> Transaction:
         return self._queue.pop(0)
 
-    def replace_head(self, new_item: Transaction):
+    def replace_head(self, new_item: Transaction) -> None:
         self._queue[0] = new_item
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"Queue({self._queue})"

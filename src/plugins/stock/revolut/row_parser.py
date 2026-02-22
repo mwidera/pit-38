@@ -1,14 +1,15 @@
-from typing import Dict
+import re
+from typing import ClassVar
 
 import pendulum
 
-from domain.currency_exchange_service.currencies import FiatValue, CurrencyBuilder
-from domain.transactions import Transaction
+from domain.currency_exchange_service.currencies import CurrencyBuilder, FiatValue
 from domain.stock.operations.operation import OperationType
+from domain.transactions import Transaction
 
 
 class RowParser:
-    OPERATIONS = {
+    OPERATIONS: ClassVar = {
         "BUY - MARKET": OperationType.BUY,
         "BUY - LIMIT": OperationType.BUY,
         "SELL - MARKET": OperationType.SELL,
@@ -19,28 +20,32 @@ class RowParser:
     }
 
     @classmethod
-    def parse(cls, row: Dict) -> Transaction:
+    def parse(cls, row: dict) -> Transaction:
         raise NotImplementedError
 
     @classmethod
-    def _fiat_value(cls, row: Dict) -> FiatValue:
-        currency = CurrencyBuilder.build(row['Currency'])
-        # e.g."-$1,003.01"
-        amount_row = row['Total Amount']
-        if amount_row.startswith("-"):
-            amount_row = amount_row[1:]
-        amount_row = amount_row[1:].replace(",", "")
-        amount = float(amount_row)
+    def _fiat_value(cls, row: dict) -> FiatValue:
+
+        currency = CurrencyBuilder.build(row["Currency"])
+        amount_row = row["Total Amount"]
+        amount_row = amount_row.removeprefix("-")
+        # Extract numeric part (handles cases like 'SD 4.04', '$1,003.01', etc.)
+        amount_match = re.search(r"[\d,.]+", amount_row)
+        if not amount_match:
+            msg = f"Unable to parse amount: {amount_row}"
+            raise ValueError(msg)
+        amount_str = amount_match.group().replace(",", "")
+        amount = float(amount_str)
         return FiatValue(amount, currency)
 
     @classmethod
-    def _stock(cls, row: Dict) -> str:
-        return row['Ticker']
+    def _stock(cls, row: dict) -> str:
+        return row["Ticker"]
 
     @classmethod
     def _date(cls, row: dict) -> pendulum.DateTime:
-        return pendulum.parse(row['Date'])
+        return pendulum.parse(row["Date"])
 
     @classmethod
     def _operation_type(cls, row: dict) -> OperationType:
-        return cls.OPERATIONS.get(row['Type'])
+        return cls.OPERATIONS.get(row["Type"])

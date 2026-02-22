@@ -1,29 +1,29 @@
 from collections import defaultdict
-from typing import List, Dict
 
 from loguru import logger
 
-from domain.stock.operations.service_fee import ServiceFee
+from domain.currency_exchange_service.exchanger import Exchanger
 from domain.stock.operations.dividend import Dividend
+from domain.stock.operations.service_fee import ServiceFee
 from domain.stock.operations.stock_split import StockSplit
 from domain.stock.profit.per_stock_calculator import PerStockProfitCalculator
-from domain.tax_service.profit_per_year import ProfitPerYear
 from domain.stock.profit.stock_split_handler import StockSplitHandler
+from domain.tax_service.profit_per_year import ProfitPerYear
 from domain.transactions.transaction import Transaction
-from domain.currency_exchange_service.exchanger import Exchanger
 
 
 class ProfitCalculator:
-    def __init__(self, exchanger: Exchanger, per_stock_calculator: PerStockProfitCalculator):
+    def __init__(self, exchanger: Exchanger, per_stock_calculator: PerStockProfitCalculator) -> None:
         self.exchanger = exchanger
         self.per_stock_calculator = per_stock_calculator
+
     def calculate_cumulative_cost_and_income(
         self,
-        transactions: List[Transaction],
-        stock_splits: List[StockSplit],
-        dividends: List[Dividend],
-        service_fees: List[ServiceFee]) -> ProfitPerYear:
-
+        transactions: list[Transaction],
+        stock_splits: list[StockSplit],
+        dividends: list[Dividend],
+        service_fees: list[ServiceFee],
+    ) -> ProfitPerYear:
         profit_from_transactions = self.handle_transactions(transactions, stock_splits, service_fees)
         profit_from_dividends = self.handle_dividends(dividends)
 
@@ -31,16 +31,18 @@ class ProfitCalculator:
 
     def handle_transactions(
         self,
-        transactions: List[Transaction],
-        stock_splits: List[StockSplit],
-        service_fees: List[ServiceFee]) -> ProfitPerYear:
-
+        transactions: list[Transaction],
+        stock_splits: list[StockSplit],
+        service_fees: list[ServiceFee],
+    ) -> ProfitPerYear:
         profit_transactions = ProfitPerYear()
         stock_splits_by_company = self._group_stock_split_by_stock(stock_splits)
 
-        for company, transactions in self._group_transaction_by_stock(transactions).items():
+        for company, trans in self._group_transaction_by_stock(transactions).items():
             transactions_adjusted = StockSplitHandler.incorporate_stock_splits_into_transactions(
-                transactions, stock_splits_by_company[company])
+                trans,
+                stock_splits_by_company[company],
+            )
             profit_transactions += self.per_stock_calculator.calculate_cost_and_income(transactions_adjusted)
 
         logger.info("Processing service fees")
@@ -51,7 +53,7 @@ class ProfitCalculator:
         logger.info(f"Profit per year from transactions: {profit_transactions}")
         return profit_transactions
 
-    def handle_dividends(self, dividends: List[Dividend]) -> ProfitPerYear:
+    def handle_dividends(self, dividends: list[Dividend]) -> ProfitPerYear:
         profit_dividends = ProfitPerYear()
 
         for dividend in dividends:
@@ -61,14 +63,14 @@ class ProfitCalculator:
         logger.info(f"Profit per year from dividends: {profit_dividends}")
         return profit_dividends
 
-    def _group_transaction_by_stock(self, transactions: List[Transaction]) -> Dict[str, List[Transaction]]:
+    def _group_transaction_by_stock(self, transactions: list[Transaction]) -> dict[str, list[Transaction]]:
         grouped_transactions = defaultdict(list)
         for transaction in transactions:
             company_name = transaction.asset.asset_name
             grouped_transactions[company_name].append(transaction)
         return grouped_transactions
 
-    def _group_stock_split_by_stock(self, stock_splits: List[StockSplit]) -> Dict[str, List[StockSplit]]:
+    def _group_stock_split_by_stock(self, stock_splits: list[StockSplit]) -> dict[str, list[StockSplit]]:
         stock_splits_by_stock = defaultdict(list)
         for stock_split in stock_splits:
             stock_splits_by_stock[stock_split.stock].append(stock_split)

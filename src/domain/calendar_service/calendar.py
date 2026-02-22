@@ -1,7 +1,7 @@
-from typing import Iterable, List
+from collections.abc import Iterable
 
-import pendulum
 import holidays
+import pendulum
 
 
 def current_year():
@@ -28,7 +28,7 @@ def yesterday() -> pendulum.Date:
 class Calendar:
     YEARS_BACK = 5
 
-    def __init__(self, year: int = current_year()):
+    def __init__(self, year: int = current_year()) -> None:
         self.start_year = year - self.YEARS_BACK
         years = range(self.start_year, year + 1)
         self.holidays = self._get_holidays(years)
@@ -46,6 +46,6 @@ class Calendar:
         # Saturday or Sunday
         return day.format("E") in ("6", "7")
 
-    def _get_holidays(self, years: Iterable[int]) -> List[pendulum.Date]:
+    def _get_holidays(self, years: Iterable[int]) -> list[pendulum.Date]:
         dates = holidays.Poland(years=years).keys()
         return [pendulum.parse(str(date)).date() for date in dates]
